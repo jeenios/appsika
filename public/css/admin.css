@@ -1,0 +1,356 @@
+.admin-page {
+    padding: 20px 10px;
+}
+
+/* PAGE HEADING */
+.admin-heading {
+    margin-bottom: 22px;
+}
+
+.admin-heading h3 {
+    font-size: 23px;
+    font-weight: 700;
+    color: #263445;
+    margin-bottom: 5px;
+}
+
+.admin-heading p {
+    color: #8792a2;
+    font-size: 13px;
+    margin: 0;
+}
+
+/* CARD */
+.admin-card {
+    background: #fff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 3px 18px rgba(0, 0, 0, .045);
+    overflow: hidden;
+}
+
+.admin-card-header {
+    padding: 20px 22px;
+    border-bottom: 1px solid #edf0f4;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.admin-card-header h5 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #344054;
+    margin: 0;
+}
+
+/* TOOLBAR */
+.admin-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* SEARCH */
+.admin-search {
+    position: relative;
+    width: 260px;
+}
+
+.admin-search i {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #98a2b3;
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.admin-search input {
+    width: 100%;
+    height: 39px;
+    border: 1px solid #e4e7ec;
+    border-radius: 8px;
+    padding: 0 12px 0 36px;
+    font-size: 13px;
+    outline: none;
+    transition: .2s;
+}
+
+.admin-search input:focus {
+    border-color: #4e73df;
+    box-shadow: 0 0 0 3px rgba(78, 115, 223, .10);
+}
+
+/* BUTTON ADD */
+.admin-btn-add {
+    height: 39px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: #4e73df;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: .2s;
+}
+
+.admin-btn-add:hover {
+    background: #375ac4;
+    color: #fff;
+}
+
+/* TABLE */
+.admin-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    padding: 0 20px;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-bottom: 0;
+}
+
+.admin-table thead th {
+    background: #f8f9fc;
+    color: #667085;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    padding: 15px 13px;
+    border: none;
+    white-space: nowrap;
+}
+
+.admin-table tbody td {
+    padding: 15px 13px;
+    font-size: 13px;
+    color: #475467;
+    border-bottom: 1px solid #f0f2f5;
+    vertical-align: middle;
+}
+
+.admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-table tbody tr:hover {
+    background: #fafbff;
+}
+
+.admin-number {
+    color: #98a2b3 !important;
+    font-weight: 600;
+}
+
+.admin-name {
+    color: #344054 !important;
+    font-weight: 600;
+}
+
+/* BADGES */
+.admin-badge {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.admin-badge-primary {
+    background: #eaf0ff;
+    color: #4169d8;
+}
+
+.admin-badge-success {
+    background: #e7f8ef;
+    color: #19965b;
+}
+
+.admin-badge-danger {
+    background: #fff0f0;
+    color: #e05260;
+}
+
+.admin-badge-warning {
+    background: #fff5df;
+    color: #c58a19;
+}
+
+.admin-badge-secondary {
+    background: #f0f1f3;
+    color: #667085;
+}
+
+/* ACTION BUTTON */
+.admin-actions {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+}
+
+.admin-btn-action {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.admin-btn-edit {
+    color: #4169d8;
+    background: #eaf0ff;
+}
+
+.admin-btn-edit:hover {
+    background: #4169d8;
+    color: white;
+}
+
+.admin-btn-delete {
+    color: #e05260;
+    background: #fff0f0;
+}
+
+.admin-btn-delete:hover {
+    background: #e05260;
+    color: white;
+}
+
+.admin-btn-view {
+    color: #19965b;
+    background: #e7f8ef;
+}
+
+.admin-btn-view:hover {
+    background: #19965b;
+    color: white;
+}
+
+/* EMPTY DATA */
+.admin-empty {
+    padding: 35px !important;
+    text-align: center;
+    color: #98a2b3 !important;
+}
+
+/* FOOTER */
+.admin-card-footer {
+    padding: 17px 22px;
+    border-top: 1px solid #edf0f4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.admin-pagination-info {
+    font-size: 12px;
+    color: #98a2b3;
+}
+
+/* PAGINATION */
+.admin-pagination nav {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.admin-pagination .pagination {
+    display: flex;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-pagination .page-item .page-link {
+    border: 1px solid #e4e7ec;
+    border-radius: 7px !important;
+    min-width: 33px;
+    height: 33px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #667085;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.admin-pagination .page-item.active .page-link {
+    background: #4e73df;
+    border-color: #4e73df;
+    color: white;
+}
+
+.admin-pagination .page-item.disabled .page-link {
+    color: #c5cbd3;
+    background: #f9fafb;
+}
+
+.admin-pagination .page-link:hover {
+    background: #edf2ff;
+    color: #4169d8;
+    border-color: #d5dfff;
+}
+
+/* ALERT */
+.admin-page .alert {
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .admin-page {
+        padding: 12px 0;
+    }
+
+    .admin-card-header {
+        align-items: stretch;
+    }
+
+    .admin-toolbar {
+        width: 100%;
+    }
+
+    .admin-search {
+        width: 100%;
+        flex: 1;
+    }
+
+    .admin-btn-add {
+        white-space: nowrap;
+    }
+
+    .admin-card-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-pagination nav {
+        justify-content: flex-start;
+    }
+
+
+}
+
+
