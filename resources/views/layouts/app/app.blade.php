@@ -267,6 +267,7 @@
     @include('partials.scripts.kehadiran')
     @include('partials.scripts.proyek')
     @include('partials.scripts.penggajian')
+    @include('partials.scripts.lembur')
 
 
 </body>
