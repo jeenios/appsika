@@ -11,14 +11,23 @@ return new class extends Migration
     {
         Schema::create('tukangs', function (Blueprint $table) {
             $table->id();
-            $table->string('nama_tukang')->required();
-            $table->string('email')->nullable()->unique();
-            $table->string('password')->nullable();
+
+            $table->foreignId('user_id')
+                ->unique()
+                ->constrained('users')
+                ->restrictOnDelete();
+
             $table->foreignId('proyek_id')
-                ->constrained('proyeks', 'id')
+                ->constrained('proyeks')
                 ->cascadeOnDelete();
+
             $table->decimal('upah_harian', 12, 2)->default(0);
-            $table->string('status')->default('aktif');
+
+            $table->enum('status', ['aktif', 'tidak_aktif'])
+                ->default('aktif');
+
+            $table->string('kode_qr')->unique();
+
             $table->timestamps();
         });
     }

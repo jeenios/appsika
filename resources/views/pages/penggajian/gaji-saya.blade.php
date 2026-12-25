@@ -27,7 +27,7 @@
 
                     <div>
                         <h5 class="font-weight-bold mb-1">
-                            {{ $tukang->nama_tukang }}
+                            {{ $user->name }}
                         </h5>
                         <span class="text-muted small">
                             Data penggajian pribadi

@@ -6,157 +6,187 @@
 
     <div class="container-fluid px-4">
 
-        <h3 class="mt-3 mb-3">Edit Lembur</h3>
+        <div class="mt-3 mb-3">
+            <h3 class="mb-1">Edit Lembur</h3>
+            <p class="text-muted mb-0">Perbarui data lembur tukang.</p>
+        </div>
 
-        <div class="row">
-            <div class="col-md-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
 
-                <div class="card">
-                    <div class="card-body">
+                <form method="POST" action="{{ route('lemburs.update', $lembur->id) }}">
+                    @csrf
+                    @method('PUT')
 
-                        <form method="POST" action="{{ route('lemburs.update', $lembur->id) }}">
-                            @csrf
-                            @method('PUT')
+                    <div class="row">
 
-                            <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nama Tukang</label>
 
-                                @if (auth()->user()->role === 'admin')
+                            <select name="user_id" id="user_id"
+                                class="form-control @error('user_id') is-invalid @enderror" required>
 
-                                    <div class="col-md-6 mb-3">
-                                        <label>Mandor</label>
+                                <option value="">Pilih Tukang</option>
 
-                                        <select name="mandor_id"
-                                            class="form-control @error('mandor_id') is-invalid @enderror">
+                                @foreach ($tukangs as $tukang)
+                                    <option value="{{ $tukang->user_id }}"
+                                        data-proyek="{{ $tukang->proyek->nama_proyek ?? '-' }}"
+                                        @selected(old('user_id', $lembur->tukang->user_id ?? '') == $tukang->user_id)>
+                                        {{ $tukang->user->name ?? '-' }}
+                                    </option>
+                                @endforeach
 
-                                            <option value="">Pilih Mandor</option>
+                            </select>
 
-                                            @foreach ($mandors as $mandor)
-                                                <option value="{{ $mandor->id }}"
-                                                    {{ old('mandor_id', $lembur->mandor_id) == $mandor->id ? 'selected' : '' }}>
-                                                    {{ $mandor->name }}
-                                                </option>
-                                            @endforeach
+                            @error('user_id')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                                        </select>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Proyek</label>
 
-                                        @error('mandor_id')
-                                            <div class="text-danger">{{ $message }}</div>
-                                        @enderror
-                                    </div>
+                            <input type="text" id="nama_proyek" class="form-control"
+                                value="{{ $lembur->proyek->nama_proyek ?? '-' }}" readonly>
+                        </div>
 
-                                @endif
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tanggal Lembur</label>
 
-                                <div class="col-md-6 mb-3">
-                                    <label>Nama Tukang</label>
+                            <input type="date" name="tanggal" class="form-control @error('tanggal') is-invalid @enderror"
+                                value="{{ old('tanggal', \Carbon\Carbon::parse($lembur->tanggal)->format('Y-m-d')) }}"
+                                required>
 
-                                    <select name="tukang_id" class="form-control @error('tukang_id') is-invalid @enderror">
+                            @error('tanggal')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                                        <option value="">Pilih Tukang</option>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tarif Lembur per Jam</label>
 
-                                        @foreach ($tukangs as $tukang)
-                                            <option value="{{ $tukang->id }}"
-                                                {{ old('tukang_id', $lembur->tukang_id) == $tukang->id ? 'selected' : '' }}>
-                                                {{ $tukang->nama_tukang }}
-                                            </option>
-                                        @endforeach
+                            <input type="text" class="form-control" value="Rp25.000 / Jam" readonly>
+                        </div>
 
-                                    </select>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Jam Mulai</label>
 
-                                    @error('tukang_id')
-                                        <div class="text-danger">{{ $message }}</div>
-                                    @enderror
-                                </div>
+                            <input type="time" name="jam_mulai" id="jam_mulai"
+                                class="form-control @error('jam_mulai') is-invalid @enderror"
+                                value="{{ old('jam_mulai', \Carbon\Carbon::parse($lembur->jam_mulai)->format('H:i')) }}"
+                                required>
 
-                                <div class="col-md-6 mb-3">
-                                    <label>Proyek</label>
+                            @error('jam_mulai')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                                    <select name="proyek_id" class="form-control @error('proyek_id') is-invalid @enderror">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Jam Selesai</label>
 
-                                        <option value="">Pilih Proyek</option>
+                            <input type="time" name="jam_selesai" id="jam_selesai"
+                                class="form-control @error('jam_selesai') is-invalid @enderror"
+                                value="{{ old('jam_selesai', \Carbon\Carbon::parse($lembur->jam_selesai)->format('H:i')) }}"
+                                required>
 
-                                        @foreach ($proyeks as $proyek)
-                                            <option value="{{ $proyek->id_proyek }}"
-                                                {{ old('proyek_id', $lembur->proyek_id) == $proyek->id_proyek ? 'selected' : '' }}>
-                                                {{ $proyek->nama_proyek }}
-                                            </option>
-                                        @endforeach
+                            @error('jam_selesai')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
 
-                                    </select>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Total Jam Lembur</label>
 
-                                    @error('proyek_id')
-                                        <div class="text-danger">{{ $message }}</div>
-                                    @enderror
-                                </div>
+                            <input type="text" id="total_jam" class="form-control"
+                                value="{{ number_format($lembur->total_jam, 2, ',', '.') }} Jam" readonly>
+                        </div>
 
-                                <div class="col-md-6 mb-3">
-                                    <label>Tanggal Lembur</label>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Total Upah Lembur</label>
 
-                                    <input type="date" name="tanggal"
-                                        class="form-control @error('tanggal') is-invalid @enderror"
-                                        value="{{ old('tanggal', \Carbon\Carbon::parse($lembur->tanggal)->format('Y-m-d')) }}">
-
-                                    @error('tanggal')
-                                        <div class="text-danger">{{ $message }}</div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label>Jam Mulai</label>
-
-                                    <input type="time" name="jam_mulai"
-                                        class="form-control @error('jam_mulai') is-invalid @enderror"
-                                        value="{{ old('jam_mulai', \Carbon\Carbon::parse($lembur->jam_mulai)->format('H:i')) }}">
-
-                                    @error('jam_mulai')
-                                        <div class="text-danger">{{ $message }}</div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label>Jam Selesai</label>
-
-                                    <input type="time" name="jam_selesai"
-                                        class="form-control @error('jam_selesai') is-invalid @enderror"
-                                        value="{{ old('jam_selesai', \Carbon\Carbon::parse($lembur->jam_selesai)->format('H:i')) }}">
-
-                                    @error('jam_selesai')
-                                        <div class="text-danger">{{ $message }}</div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label>Total Jam</label>
-
-                                    <input type="text" class="form-control"
-                                        value="{{ number_format($lembur->total_jam, 2, ',', '.') }} Jam" readonly>
-
-                                    <small class="text-muted">
-                                        Total jam dihitung otomatis setelah data diperbarui.
-                                    </small>
-                                </div>
-
-                            </div>
-
-                            <div class="mb-3">
-
-                                <a href="{{ route('lemburs.index') }}" class="btn btn-sm btn-warning">
-                                    <i class="fa fa-arrow-left"></i> KEMBALI
-                                </a>
-
-                                <button type="submit" class="btn btn-sm btn-primary">
-                                    <i class="fa fa-save"></i> UPDATE
-                                </button>
-
-                            </div>
-
-                        </form>
+                            <input type="text" id="estimasi_upah" class="form-control fw-bold"
+                                value="Rp{{ number_format($lembur->total_jam * 25000, 0, ',', '.') }}" readonly>
+                        </div>
 
                     </div>
-                </div>
+
+                    <hr>
+
+                    <a href="{{ route('lemburs.index') }}" class="btn btn-sm btn-warning">
+                        <i class="fa fa-arrow-left"></i> KEMBALI
+                    </a>
+
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="fa fa-save"></i> UPDATE
+                    </button>
+
+                </form>
 
             </div>
         </div>
 
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+
+            const selectTukang = document.getElementById('user_id');
+            const namaProyek = document.getElementById('nama_proyek');
+
+            const jamMulai = document.getElementById('jam_mulai');
+            const jamSelesai = document.getElementById('jam_selesai');
+
+            const totalJamInput = document.getElementById('total_jam');
+            const estimasiUpah = document.getElementById('estimasi_upah');
+
+            const tarifPerJam = 25000;
+
+            function formatRupiah(angka) {
+                return 'Rp' + Math.round(angka).toLocaleString('id-ID');
+            }
+
+            function tampilkanProyek() {
+                const option = selectTukang.options[selectTukang.selectedIndex];
+
+                namaProyek.value = option && option.value ?
+                    option.dataset.proyek || '-' :
+                    '-';
+            }
+
+            function hitungLembur() {
+
+                if (!jamMulai.value || !jamSelesai.value) {
+                    totalJamInput.value = '0 Jam';
+                    estimasiUpah.value = 'Rp0';
+                    return;
+                }
+
+                const [mulaiJam, mulaiMenit] = jamMulai.value.split(':').map(Number);
+                const [selesaiJam, selesaiMenit] = jamSelesai.value.split(':').map(Number);
+
+                let mulai = (mulaiJam * 60) + mulaiMenit;
+                let selesai = (selesaiJam * 60) + selesaiMenit;
+
+                if (selesai <= mulai) {
+                    selesai += 1440;
+                }
+
+                const menit = selesai - mulai;
+                const jam = menit / 60;
+                const upah = jam * tarifPerJam;
+
+                totalJamInput.value = jam.toFixed(2) + ' Jam';
+                estimasiUpah.value = formatRupiah(upah);
+            }
+
+            selectTukang.addEventListener('change', tampilkanProyek);
+            jamMulai.addEventListener('change', hitungLembur);
+            jamSelesai.addEventListener('change', hitungLembur);
+
+            tampilkanProyek();
+            hitungLembur();
+
+        });
+    </script>
 
 @endsection

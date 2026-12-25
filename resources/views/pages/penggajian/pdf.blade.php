@@ -157,7 +157,7 @@
     <table class="info">
         <tr>
             <td class="label">Nama Tukang</td>
-            <td>: {{ $tukang->nama_tukang }}</td>
+            <td>: {{ $user->name }}</td>
         </tr>
 
         <tr>
@@ -269,7 +269,7 @@
             <td>
                 Penerima,
                 <br>
-                {{ $tukang->nama_tukang }}
+                {{ $user->name }}
                 <div class="signature-space"></div>
                 <strong>(................................)</strong>
             </td>

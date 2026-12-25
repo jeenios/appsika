@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Lembur extends Model
 {
     protected $fillable = [
-        'tukang_id',
+        'user_id',
         'mandor_id',
         'proyek_id',
         'tanggal',
@@ -16,9 +16,9 @@ class Lembur extends Model
         'total_jam',
     ];
 
-    public function tukang()
+    public function user()
     {
-        return $this->belongsTo(Tukang::class, 'tukang_id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function mandor()
@@ -28,6 +28,6 @@ class Lembur extends Model
 
     public function proyek()
     {
-        return $this->belongsTo(Proyek::class, 'proyek_id', 'id');
+        return $this->belongsTo(Proyek::class, 'proyek_id');
     }
 }

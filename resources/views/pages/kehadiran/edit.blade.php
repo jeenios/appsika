@@ -21,16 +21,19 @@
                     @endif
 
                     <div class="row">
+
                         <div class="col-md-6 mb-3">
                             <label>Nama Tukang</label>
-                            <select name="tukang_id" class="form-control" required>
+
+                            <select name="user_id" class="form-control" required>
                                 @foreach ($tukangs as $tukang)
-                                    <option value="{{ $tukang->id }}" @selected(old('tukang_id', $kehadiran->tukang_id) == $tukang->id)>
+                                    <option value="{{ $tukang->id }}" @selected(old('user_id', $kehadiran->user_id) == $tukang->id)>
                                         {{ $tukang->nama_tukang }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
+
                         <div class="col-md-6 mb-3">
                             <label>Tanggal</label>
                             <input type="date" name="tanggal" class="form-control" required

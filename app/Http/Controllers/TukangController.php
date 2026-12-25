@@ -8,74 +8,131 @@ use App\Models\User;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class TukangController extends Controller
 {
     public function index()
     {
-        $tukangs = Tukang::with('proyek')
+        $tukangs = Tukang::with(['proyek', 'user'])
             ->latest()
             ->paginate(10);
 
         return view('pages.tukang.index', compact('tukangs'));
     }
 
+    // Halaman "Data Saya" untuk tukang yang login
+    public function dataSaya()
+    {
+        $tukang = $this->tukangLogin();
+
+        return view('pages.tukang.data-saya', compact('tukang'));
+    }
+
+    // Tampilkan QR proyek tempat tukang ditugaskan
+    public function showQrSaya()
+    {
+        return $this->qrProyekSaya('showQr');
+    }
+
+    // Download QR proyek tempat tukang ditugaskan
+    public function downloadQrSaya()
+    {
+        return $this->qrProyekSaya('downloadQr');
+    }
+
+    /**
+     * Data tukang milik akun yang sedang login.
+     * ID tidak diambil dari URL, jadi tukang tidak bisa melihat data orang lain.
+     */
+    private function tukangLogin(): ?Tukang
+    {
+        $user = auth()->user();
+
+        abort_unless($user?->role === 'tukang', 403, 'Anda tidak memiliki akses.');
+
+        return Tukang::with(['user', 'proyek'])
+            ->where('user_id', $user->id)
+            ->first();
+    }
+
+    /**
+     * Memakai method QR milik ProyekController agar isi QR
+     * sama persis dengan QR proyek yang dibuat admin.
+     */
+    private function qrProyekSaya(string $method)
+    {
+        $tukang = $this->tukangLogin();
+
+        abort_unless(
+            $tukang && $tukang->status === 'aktif' && $tukang->proyek,
+            404,
+            'QR proyek tidak tersedia.'
+        );
+
+        return app()->call(
+            [app(ProyekController::class), $method],
+            ['proyek' => $tukang->proyek]
+        );
+    }
+
     public function create()
     {
+        $users = User::where('role', 'tukang')
+            ->whereNotIn(
+                'id',
+                Tukang::whereNotNull('user_id')->pluck('user_id')
+            )
+            ->orderBy('name')
+            ->get();
+
         $proyeks = Proyek::where('status_proyek', 'aktif')
             ->orderBy('nama_proyek')
             ->get();
 
-        return view('pages.tukang.add', compact('proyeks'));
+        return view('pages.tukang.add', compact('users', 'proyeks'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama_tukang' => 'required|string|max:255',
-
-            'email' => [
+            'user_id' => [
                 'required',
-                'email',
-                'max:255',
-                'unique:tukangs,email',
-                'unique:users,email',
+                Rule::exists('users', 'id')->where(
+                    fn($query) => $query->where('role', 'tukang')
+                ),
+                Rule::unique('tukangs', 'user_id'),
             ],
-
-            'password' => 'required|string|min:8',
-
             'proyek_id' => 'required|exists:proyeks,id',
             'upah_harian' => 'required|numeric|min:0',
             'status' => 'required|in:aktif,tidak_aktif',
         ], [
-            'nama_tukang.required' => 'Nama tukang wajib diisi.',
-            'nama_tukang.max' => 'Nama tukang maksimal 255 karakter.',
-
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah digunakan.',
-
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
-
+            'user_id.required' => 'Akun tukang wajib dipilih.',
+            'user_id.exists' => 'Akun yang dipilih bukan user dengan role tukang.',
+            'user_id.unique' => 'Akun tukang ini sudah terdaftar.',
             'proyek_id.required' => 'Proyek wajib dipilih.',
-            'proyek_id.exists' => 'Proyek yang dipilih tidak ditemukan.',
-
+            'proyek_id.exists' => 'Proyek tidak ditemukan.',
             'upah_harian.required' => 'Upah harian wajib diisi.',
             'upah_harian.numeric' => 'Upah harian harus berupa angka.',
             'upah_harian.min' => 'Upah harian tidak boleh kurang dari 0.',
-
             'status.required' => 'Status wajib dipilih.',
-            'status.in' => 'Status yang dipilih tidak valid.',
+            'status.in' => 'Status tidak valid.',
         ]);
 
-        // Hash password sebelum disimpan
-        $validated['password'] = Hash::make($validated['password']);
+        DB::transaction(function () use ($validated) {
+            User::where('role', 'tukang')
+                ->findOrFail($validated['user_id']);
 
-        Tukang::create($validated);
+            Tukang::create([
+                'user_id' => $validated['user_id'],
+                'proyek_id' => $validated['proyek_id'],
+                'upah_harian' => $validated['upah_harian'],
+                'status' => $validated['status'],
+                'kode_qr' => (string) Str::uuid(),
+            ]);
+        });
 
         return redirect()
             ->route('tukangs.index')
@@ -84,59 +141,66 @@ class TukangController extends Controller
 
     public function edit(Tukang $tukang)
     {
-        $proyeks = Proyek::orderBy('nama_proyek')
+        $users = User::where('role', 'tukang')
+            ->where(function ($query) use ($tukang) {
+                $query->whereNotIn(
+                    'id',
+                    Tukang::whereNotNull('user_id')
+                        ->where('id', '!=', $tukang->id)
+                        ->pluck('user_id')
+                );
+
+                $query->orWhere('id', $tukang->user_id);
+            })
+            ->orderBy('name')
             ->get();
 
-        return view('pages.tukang.edit', compact('tukang', 'proyeks'));
+        $proyeks = Proyek::orderBy('nama_proyek')->get();
+
+        return view('pages.tukang.edit', compact(
+            'tukang',
+            'users',
+            'proyeks'
+        ));
     }
 
     public function update(Request $request, Tukang $tukang)
     {
         $validated = $request->validate([
-            'nama_tukang' => 'required|string|max:255',
-
-            'email' => [
+            'user_id' => [
                 'required',
-                'email',
-                'max:255',
-                Rule::unique('tukangs', 'email')->ignore($tukang->id),
-                Rule::unique('users', 'email'),
+                Rule::exists('users', 'id')->where(
+                    fn($query) => $query->where('role', 'tukang')
+                ),
+                Rule::unique('tukangs', 'user_id')->ignore($tukang->id),
             ],
-
-            'password' => 'nullable|string|min:8',
-
             'proyek_id' => 'required|exists:proyeks,id',
             'upah_harian' => 'required|numeric|min:0',
             'status' => 'required|in:aktif,tidak_aktif',
         ], [
-            'nama_tukang.required' => 'Nama tukang wajib diisi.',
-            'nama_tukang.max' => 'Nama tukang maksimal 255 karakter.',
-
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah digunakan.',
-
-            'password.min' => 'Password minimal 8 karakter.',
-
+            'user_id.required' => 'Akun tukang wajib dipilih.',
+            'user_id.exists' => 'Akun yang dipilih bukan user dengan role tukang.',
+            'user_id.unique' => 'Akun tukang ini sudah digunakan.',
             'proyek_id.required' => 'Proyek wajib dipilih.',
-            'proyek_id.exists' => 'Proyek yang dipilih tidak ditemukan.',
-
+            'proyek_id.exists' => 'Proyek tidak ditemukan.',
             'upah_harian.required' => 'Upah harian wajib diisi.',
             'upah_harian.numeric' => 'Upah harian harus berupa angka.',
             'upah_harian.min' => 'Upah harian tidak boleh kurang dari 0.',
-
             'status.required' => 'Status wajib dipilih.',
-            'status.in' => 'Status yang dipilih tidak valid.',
+            'status.in' => 'Status tidak valid.',
         ]);
 
-        // Jika password kosong, gunakan password lama
-        if (!empty($validated['password'])) {
-            $validated['password'] = Hash::make($validated['password']);
-        } else {
-            unset($validated['password']);
-        }
+        DB::transaction(function () use ($validated, $tukang) {
+            User::where('role', 'tukang')
+                ->findOrFail($validated['user_id']);
 
-        $tukang->update($validated);
+            $tukang->update([
+                'user_id' => $validated['user_id'],
+                'proyek_id' => $validated['proyek_id'],
+                'upah_harian' => $validated['upah_harian'],
+                'status' => $validated['status'],
+            ]);
+        });
 
         return redirect()
             ->route('tukangs.index')
@@ -174,10 +238,16 @@ class TukangController extends Controller
             margin: 20
         );
 
-        $namaFile = 'QR-' . Str::slug($tukang->nama_tukang) . '-' . $tukang->kode_qr . '.png';
+        $namaTukang = $tukang->user?->name ?? 'Tukang';
+
+        $namaFile = 'QR-' . Str::slug($namaTukang)
+            . '-' . $tukang->kode_qr . '.png';
 
         return response($builder->build()->getString())
             ->header('Content-Type', 'image/png')
-            ->header('Content-Disposition', 'attachment; filename="' . $namaFile . '"');
+            ->header(
+                'Content-Disposition',
+                'attachment; filename="' . $namaFile . '"'
+            );
     }
 }

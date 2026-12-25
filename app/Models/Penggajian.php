@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Penggajian extends Model
 {
     protected $fillable = [
-        'tukang_id',
+        'user_id',
         'periode_id',
         'admin_id',
         'total_kehadiran',
@@ -18,9 +18,9 @@ class Penggajian extends Model
         'total_gaji',
     ];
 
-    public function tukang()
+    public function user()
     {
-        return $this->belongsTo(Tukang::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function periode()

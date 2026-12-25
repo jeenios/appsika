@@ -106,7 +106,7 @@
                                     {{ $penggajians->firstItem() + $loop->index }}
                                 </td>
                                 <td class="admin-name">
-                                    {{ $item->tukang->nama_tukang ?? '-' }}
+                                    {{ $item->user->name ?? '-' }}
                                 </td>
                                 <td>
                                     @if ($item->periode)
@@ -253,13 +253,13 @@
                                 <span class="text-danger">*</span>
                             </label>
 
-                            <select name="tukang_id" class="form-control" required>
+                            <select name="user_id" class="form-control" required>
 
                                 <option value="">Pilih Nama Tukang</option>
 
                                 @foreach ($tukangs as $tukang)
-                                    <option value="{{ $tukang->id }}">
-                                        {{ $tukang->nama_tukang }}
+                                    <option value="{{ $tukang->user_id }}">
+                                        {{ $tukang->user->name ?? '-' }}
                                     </option>
                                 @endforeach
 

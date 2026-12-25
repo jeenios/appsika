@@ -7,59 +7,88 @@ use App\Models\Tukang;
 use App\Models\PeriodeGaji;
 use App\Models\Kehadiran;
 use App\Models\Lembur;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class PenggajianController extends Controller
 {
-    // buat admin
+    private const TARIF_LEMBUR = 25000;
+
+    private function cekAdmin(): void
+    {
+        abort_unless(
+            Auth::guard('web')->user()?->role === 'admin',
+            403,
+            'Anda tidak memiliki akses.'
+        );
+    }
+
+    /**
+     * Data tukang (akun role tukang), diurutkan berdasarkan nama.
+     */
+    private function daftarTukang()
+    {
+        return Tukang::with('user')
+            ->whereHas('user', fn($query) => $query->where('role', 'tukang'))
+            ->get()
+            ->sortBy('user.name')
+            ->values();
+    }
+
     public function index()
     {
-        $penggajians = Penggajian::with(['tukang', 'periode'])
+        $this->cekAdmin();
+
+        $penggajians = Penggajian::with(['user', 'periode'])
             ->latest()
             ->paginate(10);
 
-        $tukangs = Tukang::orderBy('nama_tukang')->get();
+        $tukangs = $this->daftarTukang();
+        $periodes = PeriodeGaji::orderByDesc('tanggal_mulai')->get();
 
-        $periodes = PeriodeGaji::orderBy('tanggal_mulai', 'desc')->get();
-
-        return view('pages.penggajian.index', compact(
-            'penggajians',
-            'tukangs',
-            'periodes'
-        ));
+        return view('pages.penggajian.index', compact('penggajians', 'tukangs', 'periodes'));
     }
 
     public function gajiSaya()
     {
-        // Pastikan hanya akun Tukang yang bisa mengakses
-        abort_unless(
-            auth('tukang')->check(),
-            403,
-            'Anda tidak memiliki akses.'
-        );
+        $user = Auth::guard('web')->user();
 
-        // Ambil id tukang yang sedang login
-        $tukangId = auth('tukang')->id();
+        abort_unless($user?->role === 'tukang', 403, 'Anda tidak memiliki akses.');
 
-        // Ambil hanya data penggajian milik tgukang tersebut
         $penggajians = Penggajian::with('periode')
-            ->where('tukang_id', $tukangId)
+            ->where('user_id', $user->id)
             ->latest()
             ->paginate(10);
 
-        $tukang = Tukang::findOrFail($tukangId);
+        // Lembur dihitung ulang dari data terbaru (hanya untuk tampilan).
+        foreach ($penggajians as $item) {
+            $jam = (float) Lembur::where('user_id', $user->id)
+                ->whereDate('tanggal', '>=', $item->periode->tanggal_mulai)
+                ->whereDate('tanggal', '<=', $item->periode->tanggal_selesai)
+                ->sum('total_jam');
 
-        return view('pages.penggajian.gaji-saya', compact(
-            'penggajians',
-            'tukang'
-        ));
+            $item->total_lembur = $jam;
+            $item->upah_lembur = self::TARIF_LEMBUR;
+            $item->total_gaji = (float) $item->total_upah + ($jam * self::TARIF_LEMBUR);
+        }
+
+        $lemburs = Lembur::where('user_id', $user->id)
+            ->orderByDesc('tanggal')
+            ->get();
+
+        $tarif = self::TARIF_LEMBUR;
+
+        return view('pages.penggajian.gaji-saya', compact('penggajians', 'user', 'lemburs', 'tarif'));
     }
 
     public function create()
     {
-        $tukangs = Tukang::orderBy('nama_tukang')->get();
+        $this->cekAdmin();
+
+        $tukangs = $this->daftarTukang();
 
         $periodes = PeriodeGaji::where('status', 'Aktif')
             ->orderByDesc('tanggal_mulai')
@@ -70,106 +99,75 @@ class PenggajianController extends Controller
 
     public function getDataOtomatis(Request $request)
     {
+        $this->cekAdmin();
+
         $request->validate([
-            'tukang_id' => 'required|exists:tukangs,id',
+            'user_id' => 'required|exists:tukangs,user_id',
             'periode_id' => 'required|exists:periode_gajis,id',
         ]);
 
-        $tukang = Tukang::findOrFail($request->tukang_id);
-        $periode = PeriodeGaji::findOrFail($request->periode_id);
-
-        // Ambil seluruh kehadiran tukang sesuai periode
-        $totalKehadiran = Kehadiran::where('tukang_id', $tukang->id)
-            ->whereDate('tanggal', '>=', $periode->tanggal_mulai)
-            ->whereDate('tanggal', '<=', $periode->tanggal_selesai)
-            ->count();
-
-        // Ambil total jam lembur sesuai periode
-        $totalLembur = Lembur::where('tukang_id', $tukang->id)
-            ->whereDate('tanggal', '>=', $periode->tanggal_mulai)
-            ->whereDate('tanggal', '<=', $periode->tanggal_selesai)
-            ->sum('total_jam');
-
-        $upahHarian = (float) $tukang->upah_harian;
-
-        $totalUpah = $totalKehadiran * $upahHarian;
-
-        return response()->json([
-            'success' => true,
-            'nama_tukang' => $tukang->nama_tukang,
-            'total_kehadiran' => $totalKehadiran,
-            'upah_harian' => $upahHarian,
-            'total_upah' => $totalUpah,
-            'total_lembur' => (float) $totalLembur,
-        ]);
+        return response()->json(
+            $this->hitungDataPenggajian($request->user_id, $request->periode_id)
+        );
     }
 
-    private function hitungDataPenggajian($tukangId, $periodeId)
+    private function hitungDataPenggajian($userId, $periodeId): array
     {
-        $tukang = Tukang::findOrFail($tukangId);
+        $tukang = Tukang::where('user_id', $userId)->firstOrFail();
         $periode = PeriodeGaji::findOrFail($periodeId);
 
-        $totalKehadiran = Kehadiran::where('tukang_id', $tukang->id)
+        // Hanya Hadir dan Terlambat yang dibayar
+        $totalKehadiran = Kehadiran::where('user_id', $userId)
+            ->whereIn('status_kehadiran', ['Hadir', 'Terlambat'])
             ->whereDate('tanggal', '>=', $periode->tanggal_mulai)
             ->whereDate('tanggal', '<=', $periode->tanggal_selesai)
             ->count();
 
-        $totalLembur = Lembur::where('tukang_id', $tukang->id)
+        $totalLembur = (float) Lembur::where('user_id', $userId)
             ->whereDate('tanggal', '>=', $periode->tanggal_mulai)
             ->whereDate('tanggal', '<=', $periode->tanggal_selesai)
             ->sum('total_jam');
 
         $upahHarian = (float) $tukang->upah_harian;
-
         $totalUpah = $totalKehadiran * $upahHarian;
 
         return [
             'total_kehadiran' => $totalKehadiran,
             'upah_harian' => $upahHarian,
             'total_upah' => $totalUpah,
-            'total_lembur' => (float) $totalLembur,
+            'total_lembur' => $totalLembur,
+            'upah_lembur' => self::TARIF_LEMBUR,
+            'total_gaji' => $totalUpah + ($totalLembur * self::TARIF_LEMBUR),
         ];
+    }
+
+    private function validasi(Request $request, ?Penggajian $penggajian = null): void
+    {
+        $request->validate([
+            'user_id' => [
+                'required',
+                'exists:tukangs,user_id',
+                Rule::unique('penggajians')
+                    ->where(fn($query) => $query->where('periode_id', $request->periode_id))
+                    ->ignore($penggajian?->id),
+            ],
+            'periode_id' => 'required|exists:periode_gajis,id',
+        ], [
+            'user_id.unique' => 'Tukang tersebut sudah memiliki penggajian pada periode ini.',
+        ]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'tukang_id' => [
-                'required',
-                'exists:tukangs,id',
-                Rule::unique('penggajians')->where(function ($query) use ($request) {
-                    return $query->where('periode_id', $request->periode_id);
-                }),
-            ],
-            'periode_id' => 'required|exists:periode_gajis,id',
-            'upah_lembur' => 'required|numeric|min:0',
-        ], [
-            'tukang_id.unique' => 'Tukang tersebut sudah memiliki penggajian pada periode ini.',
-        ]);
+        $this->cekAdmin();
+        $this->validasi($request);
 
-        $data = $this->hitungDataPenggajian(
-            $request->tukang_id,
-            $request->periode_id
-        );
+        $data = $this->hitungDataPenggajian($request->user_id, $request->periode_id);
 
-        $upahLembur = (float) $request->upah_lembur;
-
-        $totalGaji = $data['total_upah']
-            + ($data['total_lembur'] * $upahLembur);
-
-        Penggajian::create([
-            'tukang_id' => $request->tukang_id,
+        Penggajian::create($data + [
+            'user_id' => $request->user_id,
             'periode_id' => $request->periode_id,
-            'admin_id' => auth()->id(),
-
-            'total_kehadiran' => $data['total_kehadiran'],
-            'upah_harian' => $data['upah_harian'],
-            'total_upah' => $data['total_upah'],
-
-            'total_lembur' => $data['total_lembur'],
-            'upah_lembur' => $upahLembur,
-
-            'total_gaji' => $totalGaji,
+            'admin_id' => Auth::guard('web')->id(),
         ]);
 
         return redirect()
@@ -179,60 +177,27 @@ class PenggajianController extends Controller
 
     public function edit($id)
     {
+        $this->cekAdmin();
+
         $penggajian = Penggajian::findOrFail($id);
+        $tukangs = $this->daftarTukang();
+        $periodes = PeriodeGaji::orderByDesc('tanggal_mulai')->get();
 
-        $tukangs = Tukang::orderBy('nama_tukang')->get();
-        $periodes = PeriodeGaji::orderByDesc('id')->get();
-
-        return view('pages.penggajian.edit', compact(
-            'penggajian',
-            'tukangs',
-            'periodes'
-        ));
+        return view('pages.penggajian.edit', compact('penggajian', 'tukangs', 'periodes'));
     }
 
     public function update(Request $request, $id)
     {
+        $this->cekAdmin();
+
         $penggajian = Penggajian::findOrFail($id);
+        $this->validasi($request, $penggajian);
 
-        $request->validate([
-            'tukang_id' => [
-                'required',
-                'exists:tukangs,id',
-                Rule::unique('penggajians')
-                    ->where(function ($query) use ($request) {
-                        return $query->where('periode_id', $request->periode_id);
-                    })
-                    ->ignore($penggajian->id),
-            ],
-            'periode_id' => 'required|exists:periode_gajis,id',
-            'upah_lembur' => 'required|numeric|min:0',
-        ], [
-            'tukang_id.unique' => 'Tukang tersebut sudah memiliki penggajian pada periode ini.',
-        ]);
+        $data = $this->hitungDataPenggajian($request->user_id, $request->periode_id);
 
-        $data = $this->hitungDataPenggajian(
-            $request->tukang_id,
-            $request->periode_id
-        );
-
-        $upahLembur = (float) $request->upah_lembur;
-
-        $totalGaji = $data['total_upah']
-            + ($data['total_lembur'] * $upahLembur);
-
-        $penggajian->update([
-            'tukang_id' => $request->tukang_id,
+        $penggajian->update($data + [
+            'user_id' => $request->user_id,
             'periode_id' => $request->periode_id,
-
-            'total_kehadiran' => $data['total_kehadiran'],
-            'upah_harian' => $data['upah_harian'],
-            'total_upah' => $data['total_upah'],
-
-            'total_lembur' => $data['total_lembur'],
-            'upah_lembur' => $upahLembur,
-
-            'total_gaji' => $totalGaji,
         ]);
 
         return redirect()
@@ -242,8 +207,9 @@ class PenggajianController extends Controller
 
     public function destroy($id)
     {
-        $penggajian = Penggajian::findOrFail($id);
-        $penggajian->delete();
+        $this->cekAdmin();
+
+        Penggajian::findOrFail($id)->delete();
 
         return redirect()
             ->route('penggajians.index')
@@ -252,17 +218,19 @@ class PenggajianController extends Controller
 
     public function exportPdf(Request $request)
     {
+        $this->cekAdmin();
+
         $request->validate([
-            'tukang_id' => 'required|exists:tukangs,id',
+            'user_id' => 'required|exists:tukangs,user_id',
             'periode_id' => 'required|exists:periode_gajis,id',
         ]);
 
-        $tukang = Tukang::findOrFail($request->tukang_id);
+        $user = User::where('role', 'tukang')->findOrFail($request->user_id);
         $periode = PeriodeGaji::findOrFail($request->periode_id);
 
-        $penggajians = Penggajian::with(['tukang', 'periode'])
-            ->where('tukang_id', $request->tukang_id)
-            ->where('periode_id', $request->periode_id)
+        $penggajians = Penggajian::with(['user', 'periode'])
+            ->where('user_id', $user->id)
+            ->where('periode_id', $periode->id)
             ->get();
 
         if ($penggajians->isEmpty()) {
@@ -272,15 +240,9 @@ class PenggajianController extends Controller
             );
         }
 
-        $pdf = Pdf::loadView('pages.penggajian.pdf', compact(
-            'penggajians',
-            'tukang',
-            'periode'
-        ))
+        $pdf = Pdf::loadView('pages.penggajian.pdf', compact('penggajians', 'user', 'periode'))
             ->setPaper('A4', 'portrait');
 
-        return $pdf->download(
-            'Penggajian-' . str_replace(' ', '-', $tukang->nama_tukang) . '.pdf'
-        );
+        return $pdf->download('Penggajian-' . str_replace(' ', '-', $user->name) . '.pdf');
     }
 }

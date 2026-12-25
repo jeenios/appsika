@@ -35,21 +35,21 @@
                         <div class="col-md-6 form-group">
                             <label>Nama Tukang <span class="text-danger">*</span></label>
 
-                            <select name="tukang_id" id="tukang_id"
-                                class="form-control @error('tukang_id') is-invalid @enderror" required>
+                            <select name="user_id" id="user_id"
+                                class="form-control @error('user_id') is-invalid @enderror" required>
 
                                 <option value="">Pilih Nama Tukang</option>
 
                                 @foreach ($tukangs as $tukang)
-                                    <option value="{{ $tukang->id }}"
-                                        {{ old('tukang_id', $penggajian->tukang_id) == $tukang->id ? 'selected' : '' }}>
-                                        {{ $tukang->nama_tukang }}
+                                    <option value="{{ $tukang->user_id }}"
+                                        {{ old('user_id', $penggajian->user_id) == $tukang->user_id ? 'selected' : '' }}>
+                                        {{ $tukang->user->name ?? '-' }}
                                     </option>
                                 @endforeach
 
                             </select>
 
-                            @error('tukang_id')
+                            @error('user_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
@@ -202,7 +202,7 @@
                                 </div>
 
                                 <input type="text" id="upah_lembur_display" class="form-control"
-                                    value="{{ number_format(old('upah_lembur', $penggajian->upah_lembur ?? 0), 0, ',', '.') }}"
+                                    value="{{ number_format((float) old('upah_lembur', $penggajian->upah_lembur ?? 0), 0, ',', '.') }}"
                                     placeholder="Kosongkan jika tidak ada lembur" autocomplete="off">
                             </div>
 

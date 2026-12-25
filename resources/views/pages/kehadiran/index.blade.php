@@ -70,7 +70,7 @@
                             @endphp
                             <tr class="kehadiran-row">
                                 <td class="text-center admin-number">{{ $kehadirans->firstItem() + $loop->index }}</td>
-                                <td class="admin-name">{{ $item->tukang->nama_tukang ?? '-' }}</td>
+                                <td class="admin-name">{{ $item->user->name ?? '-' }}</td>
                                 <td>{{ $item->proyek->nama_proyek ?? '-' }}</td>
                                 <td>{{ \Carbon\Carbon::parse($item->tanggal)->format('d/m/Y') }}</td>
                                 <td>

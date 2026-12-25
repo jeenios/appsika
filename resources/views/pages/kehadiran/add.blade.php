@@ -44,13 +44,19 @@
                             <input type="text" id="namaProyek" class="form-control" placeholder="Otomatis dari QR"
                                 readonly>
                         </div>
+
                         <div class="col-md-6 mb-3">
                             <label>Nama Tukang</label>
-                            <select name="tukang_id" id="tukang_id" class="form-control" required disabled>
+
+                            <select name="user_id" id="tukang_id" class="form-control" required disabled>
                                 <option value="">Scan QR terlebih dahulu</option>
                             </select>
-                            <small class="text-muted">Tanggal dan jam dicatat otomatis saat disimpan.</small>
+
+                            <small class="text-muted">
+                                Akun tukang akan otomatis dibatasi sesuai proyek penempatan.
+                            </small>
                         </div>
+
                     </div>
 
                     <label class="font-weight-bold">2. Lokasi Kehadiran</label>

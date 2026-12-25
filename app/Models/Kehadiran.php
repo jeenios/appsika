@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Kehadiran extends Model
 {
     protected $fillable = [
-        'tukang_id',
+        'user_id',
         'proyek_id',
         'tanggal',
         'jam_absen',
@@ -19,13 +19,13 @@ class Kehadiran extends Model
         'status_kehadiran',
     ];
 
-    public function tukang()
+    public function user()
     {
-        return $this->belongsTo(Tukang::class, 'tukang_id', 'id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function proyek()
     {
-        return $this->belongsTo(Proyek::class, 'proyek_id', 'id');
+        return $this->belongsTo(Proyek::class, 'proyek_id');
     }
 }

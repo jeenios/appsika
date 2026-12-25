@@ -39,7 +39,10 @@ class UserController extends Controller
             'username' => 'required|string|max:255|unique:users,username',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:6',
-            'role' => ['required', Rule::in(['admin', 'mandor'])],
+            'role' => [
+                'required',
+                Rule::in(['admin', 'mandor', 'tukang'])
+            ],
             'no_hp' => 'required|string|max:255|unique:users,no_hp',
             'alamat' => 'required|string',
         ]);
@@ -88,7 +91,10 @@ class UserController extends Controller
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
 
-            'role' => ['required', Rule::in(['admin', 'mandor'])],
+            'role' => [
+                'required',
+                Rule::in(['admin', 'mandor', 'tukang'])
+            ],
 
             'no_hp' => [
                 'required',

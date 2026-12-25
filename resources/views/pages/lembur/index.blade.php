@@ -78,7 +78,7 @@
                                 </td>
 
                                 <td class="admin-name">
-                                    {{ $item->tukang->nama_tukang ?? '-' }}
+                                    {{ $item->user->name ?? '-' }}
                                 </td>
 
                                 <td>

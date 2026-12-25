@@ -56,7 +56,7 @@
                             <th class="text-center">No.</th>
                             <th>Nama Tukang</th>
                             <th>Proyek</th>
-                            <th>Kode QR</th>
+                            {{-- <th>Kode QR Proyek</th> --}}
                             <th>Upah Harian</th>
                             <th>Status</th>
                             <th class="text-center">Action</th>
@@ -72,14 +72,14 @@
                                 </td>
 
                                 <td class="admin-name">
-                                    {{ $item->nama_tukang ?? '-' }}
+                                    {{ $item->user->name ?? '-' }}
                                 </td>
 
                                 <td>
                                     {{ $item->proyek->nama_proyek ?? '-' }}
                                 </td>
 
-                                <td>
+                                {{-- <td>
                                     @if ($item->proyek)
                                         <div class="d-flex align-items-center" style="gap: 12px;">
                                             <a href="{{ route('proyeks.qr', $item->proyek->id) }}" target="_blank"
@@ -99,7 +99,7 @@
                                     @else
                                         -
                                     @endif
-                                </td>
+                                </td> --}}
 
                                 <td>
                                     Rp {{ number_format($item->upah_harian, 0, ',', '.') }}

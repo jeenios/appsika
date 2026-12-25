@@ -40,12 +40,15 @@
 
             </a>
 
-
             <!-- Garis -->
             <hr class="sidebar-divider my-0">
 
+            @php
+                $role = Auth::guard('web')->user()?->role;
+            @endphp
+
             {{-- MENU ADMIN --}}
-            @if (Auth::guard('web')->check() && Auth::guard('web')->user()->role === 'admin')
+            @if ($role === 'admin')
                 <li class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                     <a class="nav-link" href="{{ route('dashboard') }}">
                         <i class="fas fa-fw fa-home"></i>
@@ -53,58 +56,94 @@
                     </a>
                 </li>
 
-                <li class="nav-item {{ request()->routeIs('users.*') ? 'active' : '' }}">
-                    <a class="nav-link" href="{{ route('users.index') }}">
-                        <i class="fas fa-fw fa-users"></i>
-                        <span>Data Pengguna</span>
-                    </a>
-                </li>
+                @php
+                    $dataMasterActive = request()->routeIs('users.*', 'tukangs.*', 'proyeks.*');
+                @endphp
 
-                <li class="nav-item {{ request()->routeIs('proyeks.*') ? 'active' : '' }}">
-                    <a class="nav-link" href="{{ route('proyeks.index') }}">
-                        <i class="fas fa-fw fa-building"></i>
-                        <span>Data Proyek</span>
+                <div class="sidebar-heading">
+                    <a class="sidebar-collapse-link" href="#collapseDataMaster" data-toggle="collapse" role="button"
+                        aria-expanded="{{ $dataMasterActive ? 'true' : 'false' }}" aria-controls="collapseDataMaster">
+                        <span>Data Master</span>
+                        <i class="fas fa-angle-down collapse-arrow"></i>
                     </a>
-                </li>
+                </div>
 
-                <li class="nav-item {{ request()->routeIs('tukangs.*') ? 'active' : '' }}">
-                    <a class="nav-link" href="{{ route('tukangs.index') }}">
-                        <i class="fas fa-fw fa-hard-hat"></i>
-                        <span>Data Tukang</span>
-                    </a>
-                </li>
+                <div class="collapse {{ $dataMasterActive ? 'show' : '' }}" id="collapseDataMaster">
+                    <li class="nav-item {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                        <a class="nav-link" href="{{ route('users.index') }}">
+                            <i class="fas fa-fw fa-users"></i>
+                            <span>Pengguna</span>
+                        </a>
+                    </li>
+                    <li class="nav-item {{ request()->routeIs('tukangs.*') ? 'active' : '' }}">
+                        <a class="nav-link" href="{{ route('tukangs.index') }}">
+                            <i class="fas fa-fw fa-hard-hat"></i>
+                            <span>Tukang</span>
+                        </a>
+                    </li>
+                    <li class="nav-item {{ request()->routeIs('proyeks.*') ? 'active' : '' }}">
+                        <a class="nav-link" href="{{ route('proyeks.index') }}">
+                            <i class="fas fa-fw fa-building"></i>
+                            <span>Proyek</span>
+                        </a>
+                    </li>
+                </div>
 
-                <li class="nav-item {{ request()->routeIs('kehadirans.*') ? 'active' : '' }}">
-                    <a class="nav-link" href="{{ route('kehadirans.index') }}">
-                        <i class="fas fa-fw fa-clock"></i>
-                        <span>Data Kehadiran</span>
-                    </a>
-                </li>
+                <hr class="sidebar-divider">
 
-                <li class="nav-item {{ request()->routeIs('lemburs.*') ? 'active' : '' }}">
-                    <a class="nav-link" href="{{ route('lemburs.index') }}">
-                        <i class="fas fa-fw fa-business-time"></i>
-                        <span>Data Lembur</span>
-                    </a>
-                </li>
+                @php
+                    $laporanActive = request()->routeIs('kehadirans.*');
+                @endphp
 
-                <li class="nav-item {{ request()->routeIs('periodegajis.*') ? 'active' : '' }}">
-                    <a class="nav-link" href="{{ route('periodegajis.index') }}">
-                        <i class="fas fa-fw fa-money-bill-wave"></i>
-                        <span>Data Periode Penggajian</span>
+                <div class="sidebar-heading">
+                    <a class="sidebar-collapse-link" href="#collapseLaporan" data-toggle="collapse" role="button"
+                        aria-expanded="{{ $laporanActive ? 'true' : 'false' }}" aria-controls="collapseLaporan">
+                        <span>Laporan</span>
+                        <i class="fas fa-angle-down collapse-arrow"></i>
                     </a>
-                </li>
+                </div>
 
-                <li class="nav-item {{ request()->routeIs('penggajians.*') ? 'active' : '' }}">
-                    <a class="nav-link" href="{{ route('penggajians.index') }}">
-                        <i class="fas fa-fw fa-money-bill-wave"></i>
-                        <span>Data Penggajian</span>
+                <div class="collapse {{ $laporanActive ? 'show' : '' }}" id="collapseLaporan">
+                    <li class="nav-item {{ request()->routeIs('kehadirans.*') ? 'active' : '' }}">
+                        <a class="nav-link" href="{{ route('kehadirans.index') }}">
+                            <i class="fas fa-fw fa-calendar-check"></i>
+                            <span>Kehadiran</span>
+                        </a>
+                    </li>
+                </div>
+
+                <hr class="sidebar-divider">
+
+                @php
+                    $keuanganActive = request()->routeIs('periodegajis.*', 'penggajians.*');
+                @endphp
+
+                <div class="sidebar-heading">
+                    <a class="sidebar-collapse-link" href="#collapseKeuangan" data-toggle="collapse" role="button"
+                        aria-expanded="{{ $keuanganActive ? 'true' : 'false' }}" aria-controls="collapseKeuangan">
+                        <span>Keuangan</span>
+                        <i class="fas fa-angle-down collapse-arrow"></i>
                     </a>
-                </li>
+                </div>
+
+                <div class="collapse {{ $keuanganActive ? 'show' : '' }}" id="collapseKeuangan">
+                    <li class="nav-item {{ request()->routeIs('periodegajis.*') ? 'active' : '' }}">
+                        <a class="nav-link" href="{{ route('periodegajis.index') }}">
+                            <i class="fas fa-fw fa-calendar-alt"></i>
+                            <span>Periode Penggajian</span>
+                        </a>
+                    </li>
+                    <li class="nav-item {{ request()->routeIs('penggajians.*') ? 'active' : '' }}">
+                        <a class="nav-link" href="{{ route('penggajians.index') }}">
+                            <i class="fas fa-fw fa-money-bill-wave"></i>
+                            <span>Penggajian</span>
+                        </a>
+                    </li>
+                </div>
             @endif
 
             {{-- MENU MANDOR --}}
-            @if (Auth::guard('web')->check() && Auth::guard('web')->user()->role === 'mandor')
+            @if ($role === 'mandor')
                 <li class="nav-item {{ request()->routeIs('lemburs.*') ? 'active' : '' }}">
                     <a class="nav-link" href="{{ route('lemburs.index') }}">
                         <i class="fas fa-fw fa-business-time"></i>
@@ -114,7 +153,13 @@
             @endif
 
             {{-- MENU TUKANG --}}
-            @if (Auth::guard('tukang')->check())
+            @if ($role === 'tukang')
+                <li class="nav-item {{ request()->routeIs('tukangs.data-saya') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('tukangs.data-saya') }}">
+                        <i class="fas fa-fw fa-id-card"></i>
+                        <span>Data Saya</span>
+                    </a>
+                </li>
                 <li class="nav-item {{ request()->routeIs('kehadirans.create') ? 'active' : '' }}">
                     <a class="nav-link" href="{{ route('kehadirans.create') }}">
                         <i class="fas fa-fw fa-calendar-check"></i>

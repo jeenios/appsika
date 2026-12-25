@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -11,15 +12,16 @@ return new class extends Migration
         Schema::create('kehadirans', function (Blueprint $table) {
             $table->id();
 
-            $table->foreignId('tukang_id')
-                ->constrained('tukangs')
+            $table->foreignId('user_id')
+                ->constrained('users')
                 ->cascadeOnDelete();
 
             $table->foreignId('proyek_id')
-                ->constrained('proyeks', 'id')
+                ->constrained('proyeks')
                 ->cascadeOnDelete();
 
             $table->date('tanggal');
+
             $table->time('jam_absen');
             $table->time('jam_keluar')->nullable();
 
@@ -33,7 +35,7 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->unique(['tukang_id', 'tanggal']);
+            $table->unique(['user_id', 'tanggal']);
         });
     }
 

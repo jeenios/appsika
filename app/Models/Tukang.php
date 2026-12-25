@@ -2,55 +2,44 @@
 
 namespace App\Models;
 
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Tukang extends Authenticatable
+class Tukang extends Model
 {
-    use HasFactory, Notifiable;
-
     protected $table = 'tukangs';
 
     protected $fillable = [
-        'nama_tukang',
-        'email',
-        'password',
+        'user_id',
         'proyek_id',
         'upah_harian',
         'status',
+        'kode_qr',
     ];
 
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
-
-    protected function casts(): array
+    public function user(): BelongsTo
     {
-        return [
-            'password' => 'hashed',
-            'upah_harian' => 'decimal:2',
-        ];
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function proyek()
+    public function proyek(): BelongsTo
     {
         return $this->belongsTo(Proyek::class, 'proyek_id');
     }
 
-    public function kehadiran()
+    public function kehadiran(): HasMany
     {
-        return $this->hasMany(Kehadiran::class, 'tukang_id');
+        return $this->hasMany(Kehadiran::class, 'user_id', 'user_id');
     }
 
-    public function lembur()
+    public function lembur(): HasMany
     {
-        return $this->hasMany(Lembur::class, 'tukang_id');
+        return $this->hasMany(Lembur::class, 'user_id', 'user_id');
     }
 
-    public function penggajian()
+    public function penggajian(): HasMany
     {
-        return $this->hasMany(Penggajian::class, 'tukang_id');
+        return $this->hasMany(Penggajian::class, 'user_id', 'user_id');
     }
 }

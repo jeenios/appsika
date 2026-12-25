@@ -61,7 +61,7 @@
                             <th>Tanggal Mulai</th>
                             <th>Tanggal Selesai</th>
                             <th>Radius</th>
-                            <th>Kode QR</th>
+                            <th>Kode QR Proyek</th>
                             <th>Status</th>
                             <th class="text-center">Action</th>
                         </tr>

@@ -60,16 +60,24 @@
                             @enderror
                         </div>
 
+
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Role</label>
+
                             <select name="role" class="form-control @error('role') is-invalid @enderror">
                                 <option value="">Pilih Role</option>
-                                @foreach (['admin' => 'Admin', 'mandor' => 'Mandor'] as $value => $label)
+
+                                @foreach ([
+            'admin' => 'Admin',
+            'mandor' => 'Mandor',
+            'tukang' => 'Tukang',
+        ] as $value => $label)
                                     <option value="{{ $value }}" {{ old('role') == $value ? 'selected' : '' }}>
                                         {{ $label }}
                                     </option>
                                 @endforeach
                             </select>
+
                             @error('role')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror

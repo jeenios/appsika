@@ -4,57 +4,50 @@ namespace App\Http\Controllers;
 
 use App\Models\Lembur;
 use App\Models\Tukang;
-use App\Models\Proyek;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class LemburController extends Controller
 {
-    /**
-     * Memeriksa apakah pengguna adalah admin.
-     */
-    private function isAdmin()
+    private function user()
     {
-        return auth()->user()->role === 'admin';
+        return Auth::guard('web')->user();
+    }
+
+    private function cekAkses(): void
+    {
+        abort_unless($this->user()?->role === 'mandor', 403, 'Anda tidak memiliki akses.');
     }
 
     /**
-     * Mengambil data tukang, proyek, dan mandor.
+     * Lembur milik mandor yang login.
      */
-    private function getData()
+    private function lemburMandor()
     {
-        $proyeks = Proyek::query();
+        return Lembur::where('mandor_id', $this->user()->id);
+    }
 
-        if (!$this->isAdmin()) {
-            $proyeks->where('mandor_id', auth()->id());
-        }
-
-        $tukangs = Tukang::with('proyek')
-            ->when(!$this->isAdmin(), function ($query) {
-                $query->whereHas('proyek', function ($q) {
-                    $q->where('mandor_id', auth()->id());
-                });
-            })
-            ->orderBy('nama_tukang')
+    /**
+     * Daftar tukang aktif pada proyek mandor.
+     */
+    private function getData(): array
+    {
+        $tukangs = Tukang::with(['user', 'proyek'])
+            ->where('status', 'aktif')
+            ->whereHas('user', fn($q) => $q->where('role', 'tukang'))
+            ->whereHas('proyek', fn($q) => $q->where('mandor_id', $this->user()->id))
             ->get();
 
-        return [
-            'tukangs' => $tukangs,
-            'proyeks' => $proyeks->get(),
-            'mandors' => User::where('role', 'mandor')->get(),
-        ];
+        return compact('tukangs');
     }
 
-    /**
-     * Menghitung total jam lembur.
-     */
-    private function hitungTotalJam($jamMulai, $jamSelesai)
+    private function hitungTotalJam(string $jamMulai, string $jamSelesai): float
     {
         $mulai = Carbon::createFromFormat('H:i', $jamMulai);
         $selesai = Carbon::createFromFormat('H:i', $jamSelesai);
 
-        // Jika melewati tengah malam.
         if ($selesai->lessThanOrEqualTo($mulai)) {
             $selesai->addDay();
         }
@@ -62,210 +55,123 @@ class LemburController extends Controller
         return round($mulai->diffInMinutes($selesai) / 60, 2);
     }
 
-    /**
-     * Mengambil data proyek dan mandor berdasarkan tukang.
-     */
-    private function getPenempatanTukang($tukangId)
+    private function getPenempatanTukang(int $userId): Tukang
     {
-        $tukang = Tukang::with('proyek')->findOrFail($tukangId);
+        $user = User::where('role', 'tukang')->findOrFail($userId);
 
-        $proyek = $tukang->proyek;
+        $penempatan = Tukang::with('proyek')
+            ->where('user_id', $user->id)
+            ->where('status', 'aktif')
+            ->first();
 
-        if (!$proyek) {
-            return null;
-        }
+        abort_if(!$penempatan, 422, 'Tukang belum memiliki penempatan proyek aktif.');
+        abort_if(!$penempatan->proyek, 422, 'Proyek penempatan tukang tidak ditemukan.');
+        abort_unless(
+            (int) $penempatan->proyek->mandor_id === (int) $this->user()->id,
+            403,
+            'Anda tidak memiliki akses ke tukang ini.'
+        );
 
-        if (!$proyek->mandor_id) {
-            return null;
-        }
-
-        return [
-            'tukang' => $tukang,
-            'proyek' => $proyek,
-            'mandor_id' => $proyek->mandor_id,
-            'proyek_id' => $proyek->id,
-        ];
+        return $penempatan;
     }
 
     /**
-     * Menampilkan daftar lembur.
+     * Validasi input dan susun data untuk disimpan.
      */
+    private function dataValid(Request $request): array
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|exists:users,id',
+            'tanggal' => 'required|date',
+            'jam_mulai' => 'required|date_format:H:i',
+            'jam_selesai' => 'required|date_format:H:i|different:jam_mulai',
+        ], [
+            'user_id.required' => 'Nama tukang wajib dipilih.',
+            'user_id.exists' => 'Akun tukang tidak ditemukan.',
+            'tanggal.required' => 'Tanggal lembur wajib diisi.',
+            'jam_mulai.required' => 'Jam mulai wajib diisi.',
+            'jam_selesai.required' => 'Jam selesai wajib diisi.',
+            'jam_selesai.different' => 'Jam selesai tidak boleh sama dengan jam mulai.',
+        ]);
+
+        $penempatan = $this->getPenempatanTukang((int) $validated['user_id']);
+
+        return array_merge($validated, [
+            'mandor_id' => $this->user()->id,
+            'proyek_id' => $penempatan->proyek->id,
+            'total_jam' => $this->hitungTotalJam($validated['jam_mulai'], $validated['jam_selesai']),
+        ]);
+    }
+
     public function index()
     {
-        $lemburs = Lembur::with([
-            'tukang',
-            'mandor',
-            'proyek',
-        ])
-            ->when(!$this->isAdmin(), function ($query) {
-                $query->where('mandor_id', auth()->id());
-            })
+        $this->cekAkses();
+
+        $lemburs = $this->lemburMandor()
+            ->with(['user', 'mandor', 'proyek'])
             ->latest()
             ->paginate(10);
 
         return view('pages.lembur.index', compact('lemburs'));
     }
 
-    /**
-     * Menampilkan form tambah lembur.
-     */
     public function create()
     {
-        $data = $this->getData();
+        $this->cekAkses();
 
-        return view('pages.lembur.add', $data);
+        return view('pages.lembur.add', $this->getData());
     }
 
-    /**
-     * Menyimpan data lembur.
-     */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'tukang_id' => 'required|exists:tukangs,id',
-            'tanggal' => 'required|date',
-            'jam_mulai' => 'required|date_format:H:i',
-            'jam_selesai' => 'required|date_format:H:i|different:jam_mulai',
-        ], [
-            'tukang_id.required' => 'Nama tukang wajib dipilih.',
-            'tukang_id.exists' => 'Tukang tidak ditemukan.',
-            'tanggal.required' => 'Tanggal lembur wajib diisi.',
-            'jam_mulai.required' => 'Jam mulai wajib diisi.',
-            'jam_selesai.required' => 'Jam selesai wajib diisi.',
-            'jam_selesai.different' => 'Jam selesai tidak boleh sama dengan jam mulai.',
-        ]);
+        $this->cekAkses();
 
-        $penempatan = $this->getPenempatanTukang($validated['tukang_id']);
-
-        if (!$penempatan) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'tukang_id' => 'Tukang belum memiliki proyek atau proyek belum memiliki mandor.',
-                ]);
-        }
-
-        // Mandor hanya boleh memilih tukang dari proyeknya sendiri.
-        if (
-            !$this->isAdmin() &&
-            $penempatan['mandor_id'] != auth()->id()
-        ) {
-            abort(403, 'Anda tidak memiliki akses ke tukang ini.');
-        }
-
-        Lembur::create([
-            'tukang_id' => $penempatan['tukang']->id,
-            'mandor_id' => $penempatan['mandor_id'],
-            'proyek_id' => $penempatan['proyek_id'],
-            'tanggal' => $validated['tanggal'],
-            'jam_mulai' => $validated['jam_mulai'],
-            'jam_selesai' => $validated['jam_selesai'],
-            'total_jam' => $this->hitungTotalJam(
-                $validated['jam_mulai'],
-                $validated['jam_selesai']
-            ),
-        ]);
+        Lembur::create($this->dataValid($request));
 
         return redirect()
             ->route('lemburs.index')
             ->with('success', 'Data lembur berhasil ditambahkan.');
     }
 
-    /**
-     * Menampilkan form edit lembur.
-     */
     public function edit($id)
     {
-        $lembur = Lembur::with([
-            'tukang',
-            'mandor',
-            'proyek',
-        ])
-            ->when(!$this->isAdmin(), function ($query) {
-                $query->where('mandor_id', auth()->id());
-            })
-            ->findOrFail($id);
+        $this->cekAkses();
+
+        $lembur = $this->lemburMandor()->with(['user', 'mandor', 'proyek'])->findOrFail($id);
 
         $data = $this->getData();
 
-        return view(
-            'pages.lembur.edit',
-            array_merge($data, compact('lembur'))
-        );
+        // Masukkan akun lama jika penempatannya sudah tidak aktif.
+        if (!$data['tukangs']->contains('user_id', $lembur->user_id)) {
+            $tukangLama = Tukang::with(['user', 'proyek'])
+                ->where('user_id', $lembur->user_id)
+                ->first();
+
+            if ($tukangLama) {
+                $data['tukangs']->push($tukangLama);
+            }
+        }
+
+        return view('pages.lembur.edit', array_merge($data, compact('lembur')));
     }
 
-    /**
-     * Memperbarui data lembur.
-     */
     public function update(Request $request, $id)
     {
-        $lembur = Lembur::query()
-            ->when(!$this->isAdmin(), function ($query) {
-                $query->where('mandor_id', auth()->id());
-            })
-            ->findOrFail($id);
+        $this->cekAkses();
 
-        $validated = $request->validate([
-            'tukang_id' => 'required|exists:tukangs,id',
-            'tanggal' => 'required|date',
-            'jam_mulai' => 'required|date_format:H:i',
-            'jam_selesai' => 'required|date_format:H:i|different:jam_mulai',
-        ], [
-            'tukang_id.required' => 'Nama tukang wajib dipilih.',
-            'tukang_id.exists' => 'Tukang tidak ditemukan.',
-            'tanggal.required' => 'Tanggal lembur wajib diisi.',
-            'jam_mulai.required' => 'Jam mulai wajib diisi.',
-            'jam_selesai.required' => 'Jam selesai wajib diisi.',
-            'jam_selesai.different' => 'Jam selesai tidak boleh sama dengan jam mulai.',
-        ]);
-
-        $penempatan = $this->getPenempatanTukang($validated['tukang_id']);
-
-        if (!$penempatan) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'tukang_id' => 'Tukang belum memiliki proyek atau proyek belum memiliki mandor.',
-                ]);
-        }
-
-        if (
-            !$this->isAdmin() &&
-            $penempatan['mandor_id'] != auth()->id()
-        ) {
-            abort(403, 'Anda tidak memiliki akses ke tukang ini.');
-        }
-
-        $lembur->update([
-            'tukang_id' => $penempatan['tukang']->id,
-            'mandor_id' => $penempatan['mandor_id'],
-            'proyek_id' => $penempatan['proyek_id'],
-            'tanggal' => $validated['tanggal'],
-            'jam_mulai' => $validated['jam_mulai'],
-            'jam_selesai' => $validated['jam_selesai'],
-            'total_jam' => $this->hitungTotalJam(
-                $validated['jam_mulai'],
-                $validated['jam_selesai']
-            ),
-        ]);
+        $lembur = $this->lemburMandor()->findOrFail($id);
+        $lembur->update($this->dataValid($request));
 
         return redirect()
             ->route('lemburs.index')
             ->with('success', 'Data lembur berhasil diperbarui.');
     }
 
-    /**
-     * Menghapus data lembur.
-     */
     public function destroy($id)
     {
-        $lembur = Lembur::query()
-            ->when(!$this->isAdmin(), function ($query) {
-                $query->where('mandor_id', auth()->id());
-            })
-            ->findOrFail($id);
+        $this->cekAkses();
 
-        $lembur->delete();
+        $this->lemburMandor()->findOrFail($id)->delete();
 
         return redirect()
             ->route('lemburs.index')

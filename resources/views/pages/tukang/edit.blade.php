@@ -6,15 +6,13 @@
 
     <div class="container-fluid admin-page">
 
-        {{-- Heading --}}
         <div class="admin-heading">
             <h3>Edit Tukang</h3>
-            <p>Perbarui informasi tukang, akun login, dan penempatan proyek.</p>
+            <p>Perbarui akun tukang, penempatan proyek, dan informasi upah.</p>
         </div>
 
         <div class="admin-card">
 
-            {{-- Header --}}
             <div class="admin-card-header">
                 <h5>
                     <i class="fas fa-user-edit mr-2 text-primary"></i>
@@ -30,57 +28,31 @@
 
                     <div class="row">
 
-                        {{-- Nama Tukang --}}
+                        {{-- Akun Tukang --}}
                         <div class="col-md-6 mb-3">
-                            <label>
-                                Nama Lengkap <span class="text-danger">*</span>
-                            </label>
+                            <label>Akun Tukang <span class="text-danger">*</span></label>
 
-                            <input type="text" name="nama_tukang"
-                                class="form-control @error('nama_tukang') is-invalid @enderror"
-                                value="{{ old('nama_tukang', $tukang->nama_tukang) }}" placeholder="Masukkan nama lengkap">
+                            <select name="user_id" class="form-control @error('user_id') is-invalid @enderror">
 
-                            @error('nama_tukang')
+                                <option value="">-- Pilih Akun Tukang --</option>
+
+                                @foreach ($users as $user)
+                                    <option value="{{ $user->id }}"
+                                        {{ old('user_id', $tukang->user_id) == $user->id ? 'selected' : '' }}>
+                                        {{ $user->name }} ({{ $user->username }})
+                                    </option>
+                                @endforeach
+
+                            </select>
+
+                            @error('user_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                        </div>
-
-                        {{-- Email --}}
-                        <div class="col-md-6 mb-3">
-                            <label>
-                                Email <span class="text-danger">*</span>
-                            </label>
-
-                            <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                                value="{{ old('email', $tukang->email) }}" placeholder="Masukkan email tukang">
-
-                            @error('email')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        {{-- Password --}}
-                        <div class="col-md-6 mb-3">
-                            <label>Password Baru</label>
-
-                            <input type="password" name="password"
-                                class="form-control @error('password') is-invalid @enderror"
-                                placeholder="Masukkan password baru">
-
-                            @error('password')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-
-                            <small class="text-muted">
-                                Kosongkan jika tidak ingin mengganti password sebelumnya.
-                            </small>
                         </div>
 
                         {{-- Proyek --}}
                         <div class="col-md-6 mb-3">
-                            <label>
-                                Proyek <span class="text-danger">*</span>
-                            </label>
+                            <label>Proyek <span class="text-danger">*</span></label>
 
                             <select name="proyek_id" class="form-control @error('proyek_id') is-invalid @enderror">
 
@@ -98,17 +70,10 @@
                             @error('proyek_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-
-                            @if ($proyeks->isEmpty())
-                                <small class="text-danger">
-                                    Belum ada proyek yang tersedia.
-                                </small>
-                            @endif
                         </div>
 
                         {{-- Upah Harian --}}
                         @php
-                            // Buang desimal ,00 dari database / dari modelnya bisa di apus kalau gamau pakai ini
                             $upah = (int) old('upah_harian', $tukang->upah_harian ?? 0);
                         @endphp
 
@@ -135,9 +100,7 @@
 
                         {{-- Status --}}
                         <div class="col-md-6 mb-3">
-                            <label>
-                                Status Tukang <span class="text-danger">*</span>
-                            </label>
+                            <label>Status Tukang <span class="text-danger">*</span></label>
 
                             <select name="status" class="form-control @error('status') is-invalid @enderror">
 
@@ -161,7 +124,6 @@
 
                     <hr>
 
-                    {{-- Action --}}
                     <div class="d-flex justify-content-end">
 
                         <a href="{{ route('tukangs.index') }}" class="btn btn-warning btn-sm mr-2">
@@ -179,17 +141,22 @@
                 </form>
 
             </div>
-
         </div>
-
     </div>
 
     <script>
-        document.getElementById('upah_tampil').addEventListener('input', function() {
-            const angka = this.value.replace(/\D/g, '');
+        document.addEventListener('DOMContentLoaded', function() {
+            const tampil = document.getElementById('upah_tampil');
+            const hidden = document.getElementById('upah_harian');
 
-            document.getElementById('upah_harian').value = angka;
-            this.value = angka ? Number(angka).toLocaleString('id-ID') : '';
+            tampil.addEventListener('input', function() {
+                const angka = this.value.replace(/\D/g, '');
+
+                hidden.value = angka;
+                this.value = angka ?
+                    Number(angka).toLocaleString('id-ID') :
+                    '';
+            });
         });
     </script>
 
