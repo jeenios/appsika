@@ -11,12 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class KehadiranController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | IDENTITAS LOGIN
-    |--------------------------------------------------------------------------
-    */
-
     private function user()
     {
         return Auth::guard('web')->user();
@@ -46,16 +40,6 @@ class KehadiranController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | PROFIL TUKANG BERDASARKAN USER LOGIN
-    |--------------------------------------------------------------------------
-    |
-    | Tabel tukangs tetap digunakan untuk menyimpan proyek dan upah.
-    | Identitas akun diambil dari users.id melalui tukangs.user_id.
-    |
-    */
-
     private function tukangLogin()
     {
         abort_unless($this->isTukang(), 403);
@@ -74,11 +58,6 @@ class KehadiranController extends Controller
         return $tukang;
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | DATA TUKANG DAN PROYEK
-    |--------------------------------------------------------------------------
-    */
 
     private function getData(): array
     {
@@ -118,12 +97,6 @@ class KehadiranController extends Controller
         return compact('tukangs', 'proyeks');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | CARI DATA PENEMPATAN TUKANG
-    |--------------------------------------------------------------------------
-    */
-
     private function cariTukang($userId): array
     {
         $user = User::where('id', $userId)
@@ -160,11 +133,6 @@ class KehadiranController extends Controller
         return [$user, $tukang, $proyek];
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | HITUNG JARAK GPS
-    |--------------------------------------------------------------------------
-    */
 
     private function hitungJarak(
         $lat1,
@@ -183,11 +151,6 @@ class KehadiranController extends Controller
         return 2 * 6371000 * asin(min(1, sqrt($a)));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | MENENTUKAN AKSI BERIKUTNYA
-    |--------------------------------------------------------------------------
-    */
 
     private function aksiBerikutnya($kehadiran): string
     {
@@ -205,11 +168,6 @@ class KehadiranController extends Controller
             : 'selesai';
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | INDEX KEHADIRAN
-    |--------------------------------------------------------------------------
-    */
 
     public function index()
     {
@@ -239,11 +197,6 @@ class KehadiranController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | FORM TAMBAH KEHADIRAN
-    |--------------------------------------------------------------------------
-    */
 
     public function create()
     {
@@ -255,11 +208,6 @@ class KehadiranController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | CHECKOUT
-    |--------------------------------------------------------------------------
-    */
 
     public function checkout()
     {
@@ -268,11 +216,6 @@ class KehadiranController extends Controller
         return redirect()->route('kehadirans.create');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | VERIFIKASI QR PROYEK
-    |--------------------------------------------------------------------------
-    */
 
     public function verifikasiQr(Request $request)
     {
@@ -432,11 +375,6 @@ class KehadiranController extends Controller
             : $this->checkOutSimpan($validated, $user);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | PROSES CHECK IN
-    |--------------------------------------------------------------------------
-    */
 
     private function checkIn(
         array $data,
@@ -472,11 +410,6 @@ class KehadiranController extends Controller
         });
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | PROSES CHECK OUT
-    |--------------------------------------------------------------------------
-    */
 
     private function checkOutSimpan(
         array $data,
@@ -520,11 +453,6 @@ class KehadiranController extends Controller
             ->with('success', 'Absensi pulang berhasil disimpan.');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | CARI DATA KEHADIRAN UNTUK ADMIN / MANDOR
-    |--------------------------------------------------------------------------
-    */
 
     private function cariKehadiran($id): Kehadiran
     {
@@ -543,11 +471,6 @@ class KehadiranController extends Controller
             ->findOrFail($id);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | EDIT KEHADIRAN
-    |--------------------------------------------------------------------------
-    */
 
     public function edit($id)
     {
@@ -562,11 +485,6 @@ class KehadiranController extends Controller
         );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | UPDATE KEHADIRAN
-    |--------------------------------------------------------------------------
-    */
 
     public function update(Request $request, $id)
     {
